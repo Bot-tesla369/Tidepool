@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+*.db*
+*.sqlite*
+*.bak
+.env
+.env.*
+
+/.agents/
+/.aws/
+/.codex/
+/.vscode/

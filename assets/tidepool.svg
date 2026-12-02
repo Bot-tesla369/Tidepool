@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<radialGradient id="bg" cx="50%" cy="45%" r="65%"><stop offset="0" stop-color="#1A0005"/><stop offset="1" stop-color="#0A0A0A"/></radialGradient>
+<filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+<feGaussianBlur in="SourceAlpha" stdDeviation="22" result="b"/>
+<feFlood flood-color="#E0102F" flood-opacity="0.35"/><feComposite in2="b" operator="in" result="g"/>
+<feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect x="32" y="32" width="960" height="960" rx="212" fill="url(#bg)"/>
+<rect x="42" y="42" width="940" height="940" rx="202" fill="none" stroke="#E0102F" stroke-opacity="0.6" stroke-width="20"/>
+<g filter="url(#glow)">
+<rect x="252" y="300" width="520" height="460" rx="72" fill="#E0102F"/>
+<line x1="240" y1="420" x2="784" y2="420" stroke="#0C0204" stroke-width="24"/>
+<rect x="372" y="246" width="60" height="120" rx="30" fill="#E0102F" stroke="#0C0204" stroke-width="24"/>
+<rect x="592" y="246" width="60" height="120" rx="30" fill="#E0102F" stroke="#0C0204" stroke-width="24"/>
+<path d="M402 592 L480 670 L630 520" fill="none" stroke="#FFFFFF" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>
