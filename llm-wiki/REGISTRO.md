@@ -42,6 +42,7 @@ Las fechas anteriores al primer commit se deducen de la modificación de los arc
 
 | 2026-12-04 | Tidepool 0.3.0, sincronización Bluetooth | Cambios de Android en carpetas, tareas y eventos, sesiones asociadas a tareas y un descanso por ciclo clásico. |
 | 2026-12-04 | `audio.py` (nuevo), `tools/generar_sonidos.py`, `assets/sounds/`, `core.py`, `theme.py`, `focus.py`, `app.py`, `views/*`, `sync.py` | Tidepool 0.4.0: modo trabajo/descanso diferenciado, campanas y ruido de fondo seleccionables, Dashboard sin calendarios especiales y vencimiento en tareas creadas desde Android. 32 + 1 + 6 pruebas y mosaico OK; revisión visual sin ventana. Pendiente escuchar los sonidos en el equipo. |
+| 2026-12-04 | Instalación | Tidepool reiniciado y APK 0.4.0 instalado en el Redmi 14C; sincronización Bluetooth activa y avance de tareas coincidente (3/4). |
 
 ## Cómo registrar
 
