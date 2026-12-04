@@ -19,8 +19,7 @@ class Bus(QObject):
 
 MODES = {
     "work": ("Enfoque", "pomo_work"),
-    "short": ("Descanso corto", "pomo_short"),
-    "long": ("Descanso largo", "pomo_long"),
+    "short": ("Descanso", "pomo_short"),
 }
 
 
@@ -92,7 +91,7 @@ class PomodoroEngine(QObject):
         self.tick.emit()
 
     def set_mode(self, mode, autostart=False):
-        if self.is_flow and mode == "long":
+        if mode not in MODES:
             return
         self.pause()
         self._record(False)
@@ -139,6 +138,8 @@ class PomodoroEngine(QObject):
             if self.running:
                 self.pause()
             return
+        if self.mode == "work":
+            self._record(False)
         self.persist()
         self.stateChanged.emit()
         self.tick.emit()
@@ -218,8 +219,7 @@ class PomodoroEngine(QObject):
             self.tick.emit()
             return  # En Flowmodoro eliges cuándo empezar cada fase.
         if self.mode == "work":
-            every = max(1, self.db.get_int("pomo_long_every", 4))
-            nxt = "long" if self.cycle and self.cycle % every == 0 else "short"
+            nxt = "short"
             start = auto and self.db.get("pomo_auto_breaks") == "1"
         else:
             nxt = "work"
@@ -235,9 +235,9 @@ class PomodoroEngine(QObject):
         if self._started_at is None:
             return
         spent = self._segment_initial - self.remaining
-        if spent >= (1 if self.is_flow else 30):
-            kind = "flow_work" if self.is_flow and self.mode == "work" else self.mode
-            self.db.add_session(kind, self._started_at, datetime.now(), spent, completed,
+        if spent >= (1 if self.is_flow or self.mode == "work" else 30) or (completed and spent > 0):
+            kind = f"flow_{'work' if self.mode == 'work' else 'break'}" if self.is_flow else self.mode
+            self.db.add_session(kind, self._started_at, datetime.now(), max(1, int(spent)), completed,
                                 self.task_id, self.project_id)
             self.bus.dataChanged.emit("sessions")
         self._started_at = None

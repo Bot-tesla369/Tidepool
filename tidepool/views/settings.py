@@ -1,12 +1,12 @@
 """Ajustes locales compartidos por el panel y el diálogo general."""
-from PyQt6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout,
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout,
                              QSpinBox, QVBoxLayout, QWidget)
 
 from ..layout import scrollable
 from ..widgets import button, label
 
-PRESETS = [("Clásico 25/5", 25, 5, 15), ("Largo 50/10", 50, 10, 30),
-           ("Profundo 90/20", 90, 20, 30), ("Corto 15/3", 15, 3, 10)]
+PRESETS = [("Clásico 25/5", 25, 5), ("Largo 50/10", 50, 10),
+           ("Profundo 90/20", 90, 20), ("Corto 15/3", 15, 3)]
 
 
 class TimerSettings(QWidget):
@@ -20,9 +20,7 @@ class TimerSettings(QWidget):
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
         for title, key, lo, hi, suffix in (
             ("Trabajo por pomodoro", "pomo_work", 1, 180, " min"),
-            ("Descanso corto", "pomo_short", 1, 60, " min"),
-            ("Descanso largo", "pomo_long", 1, 90, " min"),
-            ("Descanso largo cada", "pomo_long_every", 1, 12, " pomodoros"),
+            ("Descanso", "pomo_short", 1, 60, " min"),
             ("Objetivo diario", "daily_goal_minutes", 10, 960, " min"),
             ("Flow: pomodoros de trabajo", "flow_work_count", 1, 48, ""),
             ("Flow: descansos en la bolsa", "flow_break_count", 1, 48, ""),
@@ -40,8 +38,8 @@ class TimerSettings(QWidget):
         lay.addWidget(label("En Flowmodoro eliges cuándo descansar. El trabajo cuenta hacia arriba y las pausas "
                             "consumen una bolsa finita. Los cambios se aplican al siguiente bloque si ya empezaste.", "Dim", wrap=True))
         presets = QGridLayout()
-        for i, (title, work, short, long) in enumerate(PRESETS):
-            presets.addWidget(button(title, "Chip", lambda _, w=work, s=short, l=long: self._preset(w, s, l)), i // 2, i % 2)
+        for i, (title, work, short) in enumerate(PRESETS):
+            presets.addWidget(button(title, "Chip", lambda _, w=work, s=short: self._preset(w, s)), i // 2, i % 2)
         lay.addLayout(presets)
         for title, key in (
             ("Auto descanso (Pomodoro)", "pomo_auto_breaks"),
@@ -63,8 +61,8 @@ class TimerSettings(QWidget):
         self.engine.reload_durations()
         self.bus.dataChanged.emit("settings")
 
-    def _preset(self, work, short, long):
-        for key, value in (("pomo_work", work), ("pomo_short", short), ("pomo_long", long)):
+    def _preset(self, work, short):
+        for key, value in (("pomo_work", work), ("pomo_short", short)):
             self.db.set(key, value)
         self.engine.reload_durations()
         self.bus.dataChanged.emit("settings")
@@ -107,6 +105,33 @@ class SettingsDialog(QDialog):
         body.addLayout(form)
         body.addWidget(label("El desenfoque afecta al contenido de Tidepool detrás del contador. "
                              "No aplica desenfoque al fondo del escritorio ni cambia ajustes globales de KDE.", "Dim", wrap=True))
+        body.addWidget(label("Sincronización Bluetooth", "H2"))
+        if parent is not None and hasattr(parent, "bluetooth"):
+            sync = parent.bluetooth
+            phone = QComboBox()
+            status = label(sync.status, "Dim", wrap=True)
+
+            def update_devices(devices):
+                phone.blockSignals(True)
+                phone.clear()
+                phone.addItem("Desactivada", "")
+                for address, name in sorted(devices.items(), key=lambda item: item[1].casefold()):
+                    phone.addItem(f"{name} ({address})", address)
+                if sync.peer and sync.peer not in devices:
+                    phone.addItem(f"Teléfono guardado ({sync.peer})", sync.peer)
+                phone.setCurrentIndex(max(0, phone.findData(sync.peer)))
+                phone.blockSignals(False)
+
+            body.addWidget(label("Empareja el teléfono en KDE y selecciónalo aquí.", "Dim", wrap=True))
+            body.addWidget(phone)
+            body.addWidget(button("Actualizar lista de equipos", "Ghost", sync.refresh))
+            body.addWidget(status)
+            update_devices(sync.devices)
+            sync.devices_changed.connect(update_devices)
+            sync.status_changed.connect(status.setText)
+            phone.currentIndexChanged.connect(lambda _: sync.select(phone.currentData()))
+            self.finished.connect(lambda _: sync.devices_changed.disconnect(update_devices))
+            sync.refresh()
         body.addWidget(label("Temporizador e intervalos", "H2"))
         body.addWidget(TimerSettings(db, bus, engine))
         lay.addWidget(scrollable(content), 1)

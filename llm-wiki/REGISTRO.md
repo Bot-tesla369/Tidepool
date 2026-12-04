@@ -1,6 +1,6 @@
 # Registro
 
-Actualizado: 2026-12-01
+Actualizado: 2026-12-03
 
 ## En curso
 
@@ -35,6 +35,12 @@ Las fechas anteriores al primer commit se deducen de la modificación de los arc
 | 2026-11-29 | Revisión completa | 24/24 y 1/1 pruebas OK, mosaico OK. Creada `llm-wiki/`. Sin cambios de código. |
 | 2026-11-30 | `db.py`, `views/reminders.py` (nuevo), `views/special_calendars.py`, `views/calendar.py`, `views/dashboard.py`, `app.py`, `checks/test_tidepool.py`, README | Calendario de recordatorios con repetición y opciones para quitar desde una fecha, una cantidad de fechas o toda la serie; avisos hasta 1 semana antes; tabla `event_exceptions`. 29/29 y 1/1 pruebas OK, mosaico OK. |
 | 2026-12-01 | `.gitignore`, `README.md`, `llm-wiki/` | Primer commit en `main` (M1). El manual de uso se conserva en la wiki. |
+
+| 2026-12-03 | Tidepool 0.2.0, sincronización Bluetooth | Historial bidireccional y catálogo de proyectos y tareas para Android. Tres pruebas nuevas cubren migración, reenvío, paginación y repetición. 33 pruebas de escritorio y verificación de mosaico completadas. Registro del perfil verificado en BlueZ. Pendiente la prueba de radio con el Redmi emparejado. |
+
+| 2026-12-03 | Corrección del perfil Bluetooth | BlueZ asigna dinámicamente un canal RFCOMM. Verificado el intercambio real en el Redmi 14C de 7 proyectos, 4 tareas y 5 sesiones compartidas. |
+
+| 2026-12-04 | Tidepool 0.3.0, sincronización Bluetooth | Cambios de Android en carpetas, tareas y eventos, sesiones asociadas a tareas y un descanso por ciclo clásico. |
 
 ## Cómo registrar
 

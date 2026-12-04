@@ -1,6 +1,6 @@
 # Estructura
 
-Actualizado: 2026-11-30
+Actualizado: 2026-12-03
 
 ## Árbol
 
@@ -13,12 +13,15 @@ Tidepool/
 ├── assets/                   icono de la app y flechas del árbol (SVG)
 ├── checks/
 │   ├── test_tidepool.py      motor, migración, repetición, calendario, controles
+│   ├── test_sync.py          intercambio y migración Bluetooth
 │   ├── test_desktop.py       instancia única, reinicio y recarga
 │   └── verificar_mosaico.py  tamaños de ventana
 └── tidepool/
     ├── app.py                ventana principal, bandeja, recordatorios, CLI
     ├── db.py                 SQLite, migraciones, repeticiones, consultas
     ├── core.py               bus de eventos, Pomodoro y Flowmodoro
+    ├── bluetooth_sync.py     perfil RFCOMM, selección de teléfono y conexión BlueZ
+    ├── sync.py               protocolo, sesiones, catálogo y cambios de Android
     ├── desktop.py            comunicación con la instancia abierta y revisión del código
     ├── special_calendars.py  feriados de Perú y cálculo de Semana Santa
     ├── widgets.py            tarjetas, gráficos, anillo, sonido y notificaciones
@@ -63,11 +66,19 @@ DesktopBridge (desktop.py) ← socket local ← `tidepool --restart / --status /
 | `tasks` | tareas y subtareas (`parent_id`), prioridad, vencimiento, repetición |
 | `events` | eventos, cumpleaños y recordatorios (`calendar_kind`: `personal` / `birthdays` / `reminders`) |
 | `event_exceptions` | fechas quitadas de una serie (`event_id`, `occurrence`) |
-| `pomodoro_sessions` | tiempo registrado (`work`, `flow_work`, `short`, `long`) |
+| `pomodoro_sessions` | tiempo registrado (`work`, `flow_work`, `flow_break`, `short`, `long`) |
 | `settings` | ajustes clave/valor y estado del bloque Flowmodoro |
 | `reminders_sent` | recordatorios ya enviados |
 
 Las columnas de repetición de `tasks` y `calendar_kind` de `events` y la tabla `event_exceptions` se agregan por migración en `Database.__init__`, no están en `SCHEMA`.
+
+## Intercambio con Android
+
+BlueZ recibe una conexión RFCOMM autenticada del equipo elegido en Configuración. El perfil usa el UUID `a3a1b4ad-921d-4cee-934e-87cace4c478e`. El registro D-Bus incluye `Channel=0` para que BlueZ reserve un canal RFCOMM y lo publique en SDP. Con un UUID personalizado, omitir la opción puede dejar un anuncio visible sin canal de datos. El intercambio corre en hilos separados de Qt y usa una conexión SQLite propia. Al incorporar cambios se actualiza la vista de escritorio afectada.
+
+El protocolo v2 intercambia JSON UTF-8 por líneas. Android envía la posición de lectura, la revisión del catálogo, los cambios locales y las sesiones. Fedora aplica cambios y sesiones en SQLite antes de confirmar el lote. Devuelve sus sesiones y, si varía la revisión SHA-256, una vista consistente de carpetas, tareas y eventos, incluidas las excepciones de recurrencia. El catálogo completo debe caber en un mensaje de 8 MiB.
+
+Los UUID persistentes vinculan registros entre equipos. Fedora conserva los identificadores de los cambios aplicados para que un reenvío no repita una operación. Si un registro ya se eliminó, una edición pendiente no lo vuelve a crear. Las ediciones de eventos se aplican a los campos modificados. El protocolo v1 sigue sirviendo el catálogo y el historial a clientes antiguos.
 
 ## Variables de entorno (útiles para pruebas)
 

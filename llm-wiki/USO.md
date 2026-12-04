@@ -35,7 +35,7 @@ no instala actualizaciones del sistema operativo.
 | **Proyectos** | Carpetas con color, descripción, fecha límite y **subcarpetas**. Progreso = tareas hechas / total (incluye subcarpetas). Archivar / eliminar. |
 | **Calendario** | Vistas Mes / Semana / Día, eventos de todo el día, repeticiones (diaria, L-V, semanal, quincenal, mensual, anual, con fecha fin), recordatorios con notificación de KDE, colores, lugar, enlace a proyecto. No muestra tareas: estas conservan sus vencimientos en su propio módulo. |
 | **Calendarios especiales** | Feriados nacionales de Perú, cumpleaños familiares anuales y recordatorios de pagos o citas, independientes de las carpetas de proyectos. Visibilidad configurable en Calendario y Dashboard. |
-| **Pomodoro** | Minutos personalizados (enfoque, descanso corto y largo, cada cuántos), ajustes rápidos, arranque automático, sonido, notificación, tarea asociada (el tiempo cuenta para su proyecto), historial. Flowmodoro con bolsa de descanso, modo concentración y panel plegable. Mini-temporizador en la barra lateral y en la bandeja. |
+| **Pomodoro** | Minutos personalizados (enfoque y descanso), ajustes rápidos, arranque automático, sonido, notificación, tarea asociada (el tiempo cuenta para su proyecto), historial. Flowmodoro con bolsa de descanso, modo concentración y panel plegable. Mini-temporizador en la barra lateral y en la bandeja. |
 
 ### Atajos
 
@@ -61,9 +61,21 @@ tidepool/views/         dashboard, tasks, projects, calendar, pomodoro
 assets/                 icono SVG
 ```
 
+## Sincronización Bluetooth 📲
+
+1. Empareja el Android y la laptop en sus ajustes Bluetooth. Comprueba que el código mostrado coincida.
+2. En Tidepool para Fedora abre **Configuración → Sincronización Bluetooth** y elige tu teléfono. Si acabas de emparejarlo, usa **Actualizar lista de equipos**. La app puede quedar en la bandeja.
+3. En APK Tidepool abre **Tareas → Elegir equipo**, permite el acceso a dispositivos cercanos y elige la laptop.
+
+Las dos apps intercambian carpetas, tareas y subtareas, estados de completado, eventos del calendario y sesiones registradas. Desde el teléfono puedes crear carpetas, tareas y subtareas, marcar o reabrir tareas y crear, editar o eliminar eventos. Usa el reloj de una tarea para asociarle el tiempo que registres desde el teléfono.
+
+Android envía cambios al guardarlos y consulta Fedora aproximadamente cada dos segundos mientras está conectado. Si se corta el enlace, conserva los cambios en cola y los reenvía al reconectar. Las sesiones simultáneas cuentan como registros independientes. Mantén ambas apps en la versión 0.3.0 para este intercambio. Los ajustes, fondos, feriados calculados y contadores en marcha son locales.
+
+Si Fedora no puede cargar el perfil, comprueba que Bluetooth esté encendido y que estén disponibles BlueZ y PyGObject (`python3-gobject` en Fedora). Si Android detiene Tidepool, vuelve a abrir la app para reanudar el enlace.
+
 ## Copia de seguridad
 
-Copia el archivo `~/.local/share/tidepool/tidepool.db`.
+Cierra Tidepool por completo antes de copiar el archivo `~/.local/share/tidepool/tidepool.db`.
 
 ## Calendarios especiales 🗓️
 

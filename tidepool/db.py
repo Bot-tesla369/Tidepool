@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import os
-from contextlib import closing
+from contextlib import closing, nullcontext
 import sqlite3
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from uuid import uuid4
 
 from .special_calendars import peru_holidays
 
@@ -80,8 +81,6 @@ CREATE INDEX IF NOT EXISTS idx_pomo_started ON pomodoro_sessions(started_at);
 DEFAULT_SETTINGS = {
     "pomo_work": "25",
     "pomo_short": "5",
-    "pomo_long": "15",
-    "pomo_long_every": "4",
     "pomo_auto_breaks": "1",
     "pomo_auto_work": "0",
     "pomo_sound": "1",
@@ -127,6 +126,13 @@ class Database:
             backup_path = path.with_name(path.name + ".before-recurrence-" + datetime.now().strftime("%Y%m%d-%H%M%S") + ".bak")
             with closing(sqlite3.connect(str(backup_path))) as backup:
                 self.conn.backup(backup)
+        session_columns = {r[1] for r in self.conn.execute("PRAGMA table_info(pomodoro_sessions)")}
+        if "sync_key" not in session_columns:
+            if self.one("SELECT COUNT(*) n FROM pomodoro_sessions")["n"]:
+                backup_path = path.with_name(path.name + ".before-bluetooth.bak")
+                if not backup_path.exists():
+                    with closing(sqlite3.connect(backup_path)) as backup:
+                        self.conn.backup(backup)
         for name, definition in {
             "recurrence": "TEXT DEFAULT 'none'",
             "recurrence_until": "TEXT",
@@ -149,9 +155,36 @@ class Database:
             self.conn.execute("CREATE TABLE event_exceptions ("
                               "event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE, "
                               "occurrence TEXT NOT NULL, PRIMARY KEY (event_id, occurrence))")
+        if "sync_key" not in session_columns:
+            with self.conn:
+                if not self.conn.in_transaction:
+                    self.conn.execute("BEGIN")
+                self.conn.execute("ALTER TABLE pomodoro_sessions ADD COLUMN sync_key TEXT")
+                self.conn.execute("ALTER TABLE pomodoro_sessions ADD COLUMN sync_remote INTEGER NOT NULL DEFAULT 0")
+                self.conn.execute("UPDATE pomodoro_sessions SET sync_key=lower(hex(randomblob(16)))")
+                self.conn.execute("CREATE UNIQUE INDEX idx_sync_session_key ON pomodoro_sessions(sync_key)")
+                self.conn.execute("CREATE INDEX idx_sync_session_source ON pomodoro_sessions(sync_remote,id)")
+        self.conn.commit()
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            for table in ("projects", "tasks", "events"):
+                if "sync_key" not in {row[1] for row in self.conn.execute(f"PRAGMA table_info({table})")}:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN sync_key TEXT")
+                    self.conn.execute(f"UPDATE {table} SET sync_key=lower(hex(randomblob(16)))")
+                    self.conn.execute(f"CREATE UNIQUE INDEX {table}_sync_key ON {table}(sync_key)")
+                    self.conn.execute(f"CREATE TRIGGER {table}_assign_sync_key AFTER INSERT ON {table} "
+                                      f"WHEN new.sync_key IS NULL BEGIN UPDATE {table} "
+                                      "SET sync_key=lower(hex(randomblob(16))) WHERE id=new.id; END")
+            self.conn.execute("CREATE TABLE IF NOT EXISTS sync_applied (key TEXT PRIMARY KEY)")
         for k, v in DEFAULT_SETTINGS.items():
             self.conn.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (k, v))
         self.conn.commit()
+
+    @classmethod
+    def from_connection(cls, conn):
+        db = cls.__new__(cls)
+        db.conn = conn
+        return db
 
     # ---------- helpers ----------
     def q(self, sql, params=()):
@@ -256,11 +289,11 @@ class Database:
     def update_task(self, tid, **fields):
         self._update("tasks", tid, fields)
 
-    def set_task_done(self, tid, done: bool):
+    def set_task_done(self, tid, done: bool, *, transaction=True):
         task = self.task(tid)
         if not task or bool(task["done"]) == done:
             return
-        with self.conn:
+        with (self.conn if transaction else nullcontext()):
             stamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S") if done else None
 
             def complete_tree(task_id):
@@ -464,10 +497,10 @@ class Database:
         if task_id and not project_id:
             t = self.task(task_id)
             project_id = t["project_id"] if t else None
-        return self.x("INSERT INTO pomodoro_sessions(kind,started_at,ended_at,seconds,completed,task_id,project_id) "
-                      "VALUES(?,?,?,?,?,?,?)",
+        return self.x("INSERT INTO pomodoro_sessions(kind,started_at,ended_at,seconds,completed,task_id,project_id,sync_key) "
+                      "VALUES(?,?,?,?,?,?,?,?)",
                       (kind, started_at.strftime("%Y-%m-%d %H:%M:%S"), ended_at.strftime("%Y-%m-%d %H:%M:%S"),
-                       int(seconds), 1 if completed else 0, task_id, project_id))
+                       int(seconds), 1 if completed else 0, task_id, project_id, uuid4().hex))
 
     def focus_seconds_on(self, d: date):
         return self.one("SELECT COALESCE(SUM(seconds),0) s FROM pomodoro_sessions WHERE kind IN ('work','flow_work') AND date(started_at)=?",

@@ -185,9 +185,8 @@ class PomodoroView(QWidget):
         self.technique.blockSignals(True)
         self.technique.setCurrentIndex(self.technique.findData(e.technique))
         self.technique.blockSignals(False)
-        self.mode_btns["long"].setVisible(not e.is_flow)
         self.mode_btns["work"].setText("Trabajar" if e.is_flow else "Enfoque")
-        self.mode_btns["short"].setText("Descansar" if e.is_flow else "Descanso corto")
+        self.mode_btns["short"].setText("Descansar" if e.is_flow else "Descanso")
         for key in ("work", "short"):
             self.mode_btns[key].setEnabled(not e.is_flow or e.duration_for(key) > 0)
         self.mode_btns[e.mode].setChecked(True)
@@ -195,12 +194,9 @@ class PomodoroView(QWidget):
         self.skip_btn.setToolTip("Alternar trabajo y descanso" if e.is_flow else "Saltar fase (S)")
         self.play_btn.setText("❚❚" if e.running else "▶")
         self.ring.color = QColor(T.ACCENT if e.mode == "work" else "#ff8a80")
-        every = max(1, self.db.get_int("pomo_long_every", 4))
-        n = e.cycle % every
-        dots = "●" * n + "○" * (every - n)
         self.cycle_lbl.setText(("Bloque terminado · Reinicia para crear otro" if not e.flow["break_left"] and e.flow["work_done"] >= e.flow["work_goal"] else
                                 "Cambia de fase cuando lo necesites; pausa detiene ambos contadores") if e.is_flow else
-                               f"Ciclo  {dots}   ·   {e.cycle} completados en esta sesión")
+                               f"{e.cycle} pomodoros completados en esta sesión")
         self._tick()
         self.ring.update()
 

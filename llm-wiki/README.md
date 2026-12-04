@@ -4,7 +4,7 @@ App de escritorio personal para Fedora KDE: tareas, proyectos, calendario, calen
 
 | Dato | Valor |
 |---|---|
-| Versión | beta 0.1.0 |
+| Versión | beta 0.3.0 |
 | Stack | Python 3 + PyQt6 + SQLite (local) |
 | Datos | `~/.local/share/tidepool/tidepool.db` |
 | Tamaño | ~5.800 líneas de Python (incluye pruebas) |
@@ -28,7 +28,8 @@ tidepool --status         # revisión y sección de la instancia abierta
 
 ```bash
 python3 checks/test_tidepool.py      # 29 pruebas: motor, datos, UI
-python3 checks/test_desktop.py       # 1 prueba: reinicio y recarga con procesos reales
+python3 checks/test_desktop.py       # reinicio y recarga con procesos reales
+python3 checks/test_sync.py          # migración, reconexión, paginación y repetición
 python3 checks/verificar_mosaico.py  # tamaños de ventana reducidos
 ```
 
@@ -38,7 +39,7 @@ Las pruebas usan datos temporales. No prueban notificaciones ni sonidos reales.
 
 1. Modificar el código.
 2. Ejecutar las tres comprobaciones.
-3. `./install.sh` y luego `tidepool --restart`.
+3. Si cambió el lanzador, ejecutar `./install.sh`. Recargar Tidepool cuando se pueda cerrar la sesión actual del temporizador.
 4. Verificar con `tidepool --status`.
 5. Anotar el cambio en [REGISTRO.md](REGISTRO.md) y, si cambian archivos o tablas, en [ESTRUCTURA.md](ESTRUCTURA.md).
 

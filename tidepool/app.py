@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QM
 
 from . import __version__
 from . import theme as T
+from .bluetooth_sync import BluetoothSync
 from .core import Bus, PomodoroEngine
 from .db import Database
 from .desktop import DesktopBridge, source_revision
@@ -50,6 +51,8 @@ class MainWindow(QMainWindow):
         self.db = db
         self.bus = Bus()
         self.engine = PomodoroEngine(db, self.bus)
+        self.bluetooth = BluetoothSync(db, self)
+        self.bluetooth.data_received.connect(self._bluetooth_data_received)
         self.really_quit = False
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setWindowTitle("Tidepool")
@@ -264,6 +267,18 @@ class MainWindow(QMainWindow):
         elif key == "tasks" and payload is None:
             self.pages["tasks"].panel.quick.setFocus()
 
+    def _bluetooth_data_received(self, changed):
+        current = self.stack.currentWidget()
+        self._dirty.update(self.pages)
+        if current is self.pages["tasks"] and changed & {"tasks", "projects"}:
+            current.refresh("projects" if "projects" in changed else "tasks")
+        elif current is self.pages["projects"] and changed & {"tasks", "projects", "sessions"}:
+            current.refresh()
+        elif current in (self.pages["calendar"], self.pages["special_calendars"]) and changed & {"events", "tasks"}:
+            current.refresh()
+        elif current in (self.pages["dashboard"], self.pages["pomodoro"]):
+            current.refresh()
+
     def _data_changed(self, what):
         if what == "settings":
             self.centralWidget().update()
@@ -458,6 +473,7 @@ def main():
         QTimer.singleShot(0, win.open_settings)
     rc = app.exec()
     win._save_before_exit()
+    win.bluetooth.close()
     db.conn.close()
     server.close()
     QLocalServer.removeServer(SOCKET_NAME)
