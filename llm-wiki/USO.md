@@ -1,4 +1,4 @@
-# ≋ Tidepool — beta 0.1.0
+# ≋ Tidepool — beta 0.4.0
 
 App de escritorio personal para Fedora KDE: tareas, carpetas de proyectos, calendario, pomodoro y dashboard, con tema AMOLED rojo.
 
@@ -30,12 +30,12 @@ no instala actualizaciones del sistema operativo.
 
 | Módulo | Qué hace |
 |---|---|
-| **Dashboard** | Tareas completadas/pendientes/vencidas, próximas fechas de calendarios especiales, gráfico de enfoque de 14 días, enfoque por proyecto (30 días), avance de carpetas, tareas para hoy y agenda. |
+| **Dashboard** | Tareas completadas/pendientes/vencidas, gráfico de enfoque de 14 días, enfoque por proyecto (30 días), avance de carpetas, tareas para hoy y agenda. |
 | **Tareas** | Subtareas anidadas, prioridad, fecha límite y hora, repetición, guardado explícito, notas, listas inteligentes (Bandeja, Hoy y vencidas, 7 días, Todas, Completadas), búsqueda, menú contextual (mover, duplicar, fecha rápida…). |
 | **Proyectos** | Carpetas con color, descripción, fecha límite y **subcarpetas**. Progreso = tareas hechas / total (incluye subcarpetas). Archivar / eliminar. |
 | **Calendario** | Vistas Mes / Semana / Día, eventos de todo el día, repeticiones (diaria, L-V, semanal, quincenal, mensual, anual, con fecha fin), recordatorios con notificación de KDE, colores, lugar, enlace a proyecto. No muestra tareas: estas conservan sus vencimientos en su propio módulo. |
-| **Calendarios especiales** | Feriados nacionales de Perú, cumpleaños familiares anuales y recordatorios de pagos o citas, independientes de las carpetas de proyectos. Visibilidad configurable en Calendario y Dashboard. |
-| **Pomodoro** | Minutos personalizados (enfoque y descanso), ajustes rápidos, arranque automático, sonido, notificación, tarea asociada (el tiempo cuenta para su proyecto), historial. Flowmodoro con bolsa de descanso, modo concentración y panel plegable. Mini-temporizador en la barra lateral y en la bandeja. |
+| **Calendarios especiales** | Feriados nacionales de Perú, cumpleaños familiares anuales y recordatorios de pagos o citas, independientes de las carpetas de proyectos. Visibilidad configurable en Calendario. |
+| **Pomodoro** | Minutos personalizados (enfoque y descanso), ajustes rápidos, arranque automático, modo trabajo/descanso diferenciado, campanas, ruido de fondo, notificación, tarea asociada (el tiempo cuenta para su proyecto), historial. Flowmodoro con bolsa de descanso, modo concentración y panel plegable. Mini-temporizador en la barra lateral y en la bandeja. |
 
 ### Atajos
 
@@ -55,11 +55,26 @@ main.py                 punto de entrada
 tidepool/db.py          SQLite + expansión de eventos recurrentes
 tidepool/special_calendars.py  feriados nacionales de Perú, con fuente oficial
 tidepool/core.py        bus de eventos + motor pomodoro
-tidepool/theme.py       paleta y hoja de estilo AMOLED rojo
+tidepool/theme.py       paleta, estilos de trabajo/descanso y hoja AMOLED rojo
+tidepool/audio.py       campanas y ruido de fondo
 tidepool/widgets.py     tarjetas, gráficos y anillos dibujados a mano, notificaciones
 tidepool/views/         dashboard, tasks, projects, calendar, pomodoro
 assets/                 icono SVG
 ```
+
+## Modo trabajo y modo descanso 🔥☕
+
+Trabajo se muestra en **rojo** y descanso en **turquesa**: cartel grande encima del reloj, tarjeta, anillo, botón principal, minitemporizador lateral y modo concentración. El cartel va relleno mientras corre y solo con contorno en pausa.
+
+## Campanas y ruido de fondo 🎵
+
+En **Pomodoro → Sonidos** (panel derecho) o en **⚙ Configuración** elige:
+
+- **Campana al pasar a trabajo** y **a descanso**: Campana clásica, Cuenco tibetano, Marimba, Campanillas, Pitido digital, Gong, un archivo propio o sin sonido. Suena al terminar una fase y al cambiarla a mano. La casilla **Campanas al cambiar de fase** las apaga todas.
+- **Ruido de fondo** para cada modo: Lluvia, Olas, Viento, Fogata, Ruido marrón, rosa o blanco, Tic-tac, archivo propio o apagado (valor inicial). Suena solo mientras el contador corre. El botón **Fondo de trabajo/descanso** bajo el reloj lo cambia al instante.
+- Cada selector tiene **▶** para probar, y hay volumen separado para campanas y fondo.
+
+La reproducción usa QtMultimedia, incluido en PyQt6.
 
 ## Sincronización Bluetooth 📲
 
@@ -69,7 +84,7 @@ assets/                 icono SVG
 
 Las dos apps intercambian carpetas, tareas y subtareas, estados de completado, eventos del calendario y sesiones registradas. Desde el teléfono puedes crear carpetas, tareas y subtareas, marcar o reabrir tareas y crear, editar o eliminar eventos. Usa el reloj de una tarea para asociarle el tiempo que registres desde el teléfono.
 
-Android envía cambios al guardarlos y consulta Fedora aproximadamente cada dos segundos mientras está conectado. Si se corta el enlace, conserva los cambios en cola y los reenvía al reconectar. Las sesiones simultáneas cuentan como registros independientes. Mantén ambas apps en la versión 0.3.0 para este intercambio. Los ajustes, fondos, feriados calculados y contadores en marcha son locales.
+Android envía cambios al guardarlos y consulta Fedora aproximadamente cada dos segundos mientras está conectado. Si se corta el enlace, conserva los cambios en cola y los reenvía al reconectar. Las sesiones simultáneas cuentan como registros independientes. Mantén ambas apps en la versión 0.4.0 para este intercambio. El tiempo en curso se envía al pausar o terminar el bloque. Tidepool debe estar abierto en Fedora (vale en la bandeja; `./install.sh --autostart` lo arranca con la sesión). Los ajustes, fondos, feriados calculados y contadores en marcha son locales.
 
 Si Fedora no puede cargar el perfil, comprueba que Bluetooth esté encendido y que estén disponibles BlueZ y PyGObject (`python3-gobject` en Fedora). Si Android detiene Tidepool, vuelve a abrir la app para reanudar el enlace.
 
@@ -79,14 +94,14 @@ Cierra Tidepool por completo antes de copiar el archivo `~/.local/share/tidepool
 
 ## Calendarios especiales 🗓️
 
-Abre **Calendarios especiales** desde **☆ Especiales** en el menú, `Ctrl+6` o su tarjeta del Dashboard.
+Abre **Calendarios especiales** desde **☆ Especiales** en el menú, `Ctrl+6`.
 
 - **🇵🇪 Feriados de Perú:** muestra los 16 feriados nacionales del año seleccionado. Semana Santa se calcula para cada año. El conjunto se aplica desde 2024 con las normas consultadas el 29/11/2026: [artículo 6 del DL 713, modificado por la Ley 31822](https://leyes.congreso.gob.pe/Documentos/2021_2026/ADLP/Texto_Consolidado/31822-TXM.pdf). Excluye los días no laborables extraordinarios y los feriados regionales. Funciona sin internet; futuros cambios legales requieren actualizar el código.
 - **🎂 Cumpleaños:** pulsa **＋ Cumpleaños** y registra nombre, día y mes; el año de nacimiento no es necesario. Se repite cada año como fecha de todo el día. Puedes editarlo o eliminarlo con **Editar** o doble clic. Los del 29 de febrero aparecen el 28 en años no bisiestos y vuelven al 29 en los bisiestos. Los recordatorios son opcionales, se calculan respecto a las 09:00 y requieren Tidepool abierto, incluso en bandeja.
-- **🔔 Recordatorios:** para pagos y suscripciones, alquiler, gas, citas médicas, etc. Pulsa **＋ Recordatorio** (en la pestaña, en el Dashboard o en el panel derecho del Calendario). Elige fecha, hora opcional, repetición (una sola vez, semanal, cada 2 semanas, **mensual** por defecto o anual), final (nunca, tras varias veces o en una fecha), aviso (por defecto 1 día antes; hasta 1 semana antes), color y notas. Una serie mensual del día 31 usa el último día en los meses más cortos.
+- **🔔 Recordatorios:** para pagos y suscripciones, alquiler, gas, citas médicas, etc. Pulsa **＋ Recordatorio** (en la pestaña o en el panel derecho del Calendario). Elige fecha, hora opcional, repetición (una sola vez, semanal, cada 2 semanas, **mensual** por defecto o anual), final (nunca, tras varias veces o en una fecha), aviso (por defecto 1 día antes; hasta 1 semana antes), color y notas. Una serie mensual del día 31 usa el último día en los meses más cortos.
 - **Quitar un recordatorio repetido:** selecciónalo y pulsa **Quitar…**, o haz clic en una fecha del calendario y luego **Quitar…**. Opciones: **esta fecha y todas las siguientes** (deja de renovar y conserva las anteriores), **solo una cantidad de fechas** desde la elegida (la serie continúa después) o **toda la serie**. Para recuperar fechas sueltas, edita y marca **Restaurar las fechas quitadas**; para reanudar una serie cortada, cambia **Termina** a **Nunca**.
 - Los avisos de recordatorios sin hora se calculan para las 09:00 y siguen pendientes durante todo ese día si abres Tidepool más tarde. Requieren la app abierta, incluso en bandeja.
-- Las casillas permiten mostrar u ocultar cada calendario en la cuadrícula, la agenda y la tarjeta del Dashboard. Ocultarlos no borra sus registros ni desactiva recordatorios ya configurados.
+- Las casillas permiten mostrar u ocultar cada calendario en la cuadrícula y la agenda del Calendario. Ocultarlos no borra sus registros ni desactiva recordatorios ya configurados.
 - Los cumpleaños se guardan como eventos de un calendario independiente, sin proyecto, tareas ni tiempo de enfoque. Los feriados se calculan al consultar, sin crear filas duplicadas en la base.
 
 La primera vez que se abre una base con eventos tras añadir los recordatorios se crea

@@ -344,7 +344,11 @@ SOUNDS = [
 
 
 def play_sound(kind="complete"):
-    path = SOUNDS[1] if kind == "alarm" else SOUNDS[0]
+    play_file(Path(SOUNDS[1] if kind == "alarm" else SOUNDS[0]))
+
+
+def play_file(path):
+    path = str(path)
     if not Path(path).exists():
         return
     player = shutil.which("paplay") or shutil.which("pw-play") or shutil.which("canberra-gtk-play")

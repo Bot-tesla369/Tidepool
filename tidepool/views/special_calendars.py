@@ -107,7 +107,7 @@ class SpecialCalendarsView(QWidget):
         root.addWidget(self.tabs, 1)
         holidays = QWidget()
         hl = QVBoxLayout(holidays)
-        self.holidays_visible = QCheckBox("Mostrar feriados en Calendario y Dashboard")
+        self.holidays_visible = QCheckBox("Mostrar feriados en el Calendario")
         self.holidays_visible.toggled.connect(lambda v: self._visibility("peru_holidays", v))
         hl.addWidget(self.holidays_visible)
         year_row = QHBoxLayout()
@@ -133,7 +133,7 @@ class SpecialCalendarsView(QWidget):
 
         birthdays = QWidget()
         bl = QVBoxLayout(birthdays)
-        self.birthdays_visible = QCheckBox("Mostrar cumpleaños en Calendario y Dashboard")
+        self.birthdays_visible = QCheckBox("Mostrar cumpleaños en el Calendario")
         self.birthdays_visible.toggled.connect(lambda v: self._visibility("birthdays", v))
         bl.addWidget(self.birthdays_visible)
         self.birthday_list = QListWidget()
@@ -152,7 +152,7 @@ class SpecialCalendarsView(QWidget):
 
         reminders = QWidget()
         rl = QVBoxLayout(reminders)
-        self.reminders_visible = QCheckBox("Mostrar recordatorios en Calendario y Dashboard")
+        self.reminders_visible = QCheckBox("Mostrar recordatorios en el Calendario")
         self.reminders_visible.toggled.connect(lambda v: self._visibility("reminders", v))
         rl.addWidget(self.reminders_visible)
         self.reminder_list = QListWidget()

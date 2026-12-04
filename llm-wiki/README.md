@@ -4,12 +4,13 @@ App de escritorio personal para Fedora KDE: tareas, proyectos, calendario, calen
 
 | Dato | Valor |
 |---|---|
-| Versión | beta 0.3.0 |
+| Versión | beta 0.4.0 |
 | Stack | Python 3 + PyQt6 + SQLite (local) |
 | Datos | `~/.local/share/tidepool/tidepool.db` |
 | Tamaño | ~5.800 líneas de Python (incluye pruebas) |
 | Control de versiones | Git, rama `main` |
-| Estado al 2026-11-30 | 30 pruebas + verificación de mosaico: todo OK (Python 3.15.2) |
+| Estado al 2026-12-04 | 39 pruebas + verificación de mosaico: todo OK (Python 3.15) |
+| App compañera | APK Tidepool 0.4.0 (Android), en `~/GitHip/APK/APK Tidepool/` |
 
 ## Índice
 
@@ -27,10 +28,11 @@ tidepool --status         # revisión y sección de la instancia abierta
 ```
 
 ```bash
-python3 checks/test_tidepool.py      # 29 pruebas: motor, datos, UI
+python3 checks/test_tidepool.py      # 32 pruebas: motor, datos, UI, modos y sonidos
 python3 checks/test_desktop.py       # reinicio y recarga con procesos reales
-python3 checks/test_sync.py          # migración, reconexión, paginación y repetición
+python3 checks/test_sync.py          # 6 pruebas: migración, reconexión, paginación y repetición
 python3 checks/verificar_mosaico.py  # tamaños de ventana reducidos
+python3 tools/generar_sonidos.py     # regenerar campanas y ruidos (--android RUTA/app/src/main)
 ```
 
 Las pruebas usan datos temporales. No prueban notificaciones ni sonidos reales.
@@ -51,3 +53,6 @@ Las pruebas usan datos temporales. No prueban notificaciones ni sonidos reales.
 - La semana empieza en domingo.
 - Los feriados se calculan al consultar; no se guardan en la base.
 - La ventana debe caber en un mosaico de 900×440.
+- Trabajo se pinta en rojo y descanso en turquesa (`theme.phase_style`); el cambio de modo debe verse sin leer.
+- El Dashboard no muestra calendarios especiales (quitado a pedido el 2026-12-04); siguen en **☆ Especiales**.
+- Los sonidos de `assets/sounds` son sintetizados por `tools/generar_sonidos.py` y se comparten con Android.

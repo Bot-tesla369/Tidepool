@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from .db import Database
 
@@ -159,6 +159,9 @@ class Exchange:
             position = self.conn.execute("SELECT COALESCE(MAX(position),0)+1 FROM tasks").fetchone()[0]
             fields = {"title": title(change.get("title")), "project_id": project,
                       "parent_id": parent, "position": position}
+            due = change.get("due_date")
+            if due is not None:
+                fields["due_date"] = date.fromisoformat(text(due, 10)).isoformat()
             table = "tasks"
         elif operation == "task_done":
             done = change.get("done")

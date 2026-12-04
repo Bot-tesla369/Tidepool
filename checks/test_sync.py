@@ -98,6 +98,17 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(len(second["sessions"]), 1)
         self.assertNotIn("catalog", second)
 
+    def test_mobile_task_can_carry_a_due_date(self):
+        db = self.open_db()
+        change = {"change": "1" * 32, "op": "task_create", "key": "a" * 32, "title": "Entregar",
+                  "due_date": "2026-12-07"}
+        reply, _ = self.exchange().respond(request() | {"version": 2, "changes": [change]})
+        self.assertEqual(reply["catalog"]["tasks"][0]["due_date"], "2026-12-07")
+        invalid = change | {"change": "2" * 32, "key": "b" * 32, "due_date": "mañana"}
+        with self.assertRaises(ValueError):
+            self.exchange().respond(request() | {"version": 2, "changes": [invalid]})
+        self.assertEqual(len(db.q("SELECT id FROM tasks")), 1)
+
     def test_mobile_workspace_changes_preserve_hierarchy_and_focus_on_reconnect(self):
         db = self.open_db()
         desktop_project = db.add_project("De Fedora")

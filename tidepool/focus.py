@@ -1,8 +1,9 @@
 """Contador sobre la ventana, con contenido de fondo desenfocado."""
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QKeySequence, QShortcut
+from PyQt6.QtGui import QColor, QKeySequence, QShortcut
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QVBoxLayout
 
+from .theme import phase_style
 from .widgets import ProgressRing, button, fmt_duration, label
 
 
@@ -19,7 +20,8 @@ class FocusOverlay(QFrame):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(24, 16, 24, 16)
         head = QHBoxLayout()
-        head.addWidget(label("Concentración", "H2"))
+        self.heading = label("Concentración", "H2")
+        head.addWidget(self.heading)
         head.addStretch()
         head.addWidget(button("Volver · Esc", None, leave))
         lay.addLayout(head)
@@ -48,6 +50,14 @@ class FocusOverlay(QFrame):
 
     def refresh(self):
         e = self.engine
+        s = phase_style(e.mode != "work")
+        self.heading.setText(f"{s['icon']}  {s['name']}")
+        self.heading.setStyleSheet(f"font-size: 20pt; color: {s['color']};")
+        self.setStyleSheet(f"QFrame#FocusOverlay {{ background: qradialgradient(cx:0.5, cy:0.45, radius:0.8, fx:0.5, fy:0.45,"
+                           f" stop:0 {s['tint']}, stop:1 rgba(0,0,0,225)); border: 4px solid {s['color']}; }}")
+        self.ring.color = QColor(s["color"])
+        self.play.setStyleSheet(f"QPushButton {{ background: {s['color']}; border-color: {s['color']}; color: {s['on']}; }}")
+        self.budget.setStyleSheet(f"color: {s['color']};")
         self.ring.setValue(e.progress())
         self.ring.setText(e.text(), e.label().upper())
         self.play.setText("Pausar" if e.running else "Continuar")

@@ -1,6 +1,6 @@
 # Estructura
 
-Actualizado: 2026-12-03
+Actualizado: 2026-12-04
 
 ## Árbol
 
@@ -10,7 +10,8 @@ Tidepool/
 ├── install.sh                lanzador KDE, comando `tidepool`, autoinicio
 ├── README.md                 presentación e inicio rápido
 ├── llm-wiki/                 manual de uso y documentación de seguimiento
-├── assets/                   icono de la app y flechas del árbol (SVG)
+├── assets/                   icono, flechas del árbol (SVG) y sounds/ (campanas y ruidos WAV)
+├── tools/generar_sonidos.py  síntesis determinista de los WAV (escritorio y Android)
 ├── checks/
 │   ├── test_tidepool.py      motor, migración, repetición, calendario, controles
 │   ├── test_sync.py          intercambio y migración Bluetooth
@@ -19,7 +20,8 @@ Tidepool/
 └── tidepool/
     ├── app.py                ventana principal, bandeja, recordatorios, CLI
     ├── db.py                 SQLite, migraciones, repeticiones, consultas
-    ├── core.py               bus de eventos, Pomodoro y Flowmodoro
+    ├── core.py               bus de eventos, Pomodoro y Flowmodoro (señal `bell` al cambiar de fase)
+    ├── audio.py              catálogo de sonidos, campanas y ruido de fondo por modo
     ├── bluetooth_sync.py     perfil RFCOMM, selección de teléfono y conexión BlueZ
     ├── sync.py               protocolo, sesiones, catálogo y cambios de Android
     ├── desktop.py            comunicación con la instancia abierta y revisión del código
@@ -47,6 +49,7 @@ main.py → app.main() → MainWindow
                          ├── Database (db.py)          ← conexión SQLite*
                          ├── Bus (core.py)             ← señales entre vistas
                          ├── PomodoroEngine (core.py)
+                         ├── SoundDirector (audio.py)  ← campanas y fondo según el motor
                          └── views/*                   ← reciben db, bus y, algunas, engine
 DesktopBridge (desktop.py) ← socket local ← `tidepool --restart / --status / --settings`
 ```
@@ -67,7 +70,7 @@ DesktopBridge (desktop.py) ← socket local ← `tidepool --restart / --status /
 | `events` | eventos, cumpleaños y recordatorios (`calendar_kind`: `personal` / `birthdays` / `reminders`) |
 | `event_exceptions` | fechas quitadas de una serie (`event_id`, `occurrence`) |
 | `pomodoro_sessions` | tiempo registrado (`work`, `flow_work`, `flow_break`, `short`, `long`) |
-| `settings` | ajustes clave/valor y estado del bloque Flowmodoro |
+| `settings` | ajustes clave/valor, estado del bloque Flowmodoro y sonidos (`bell_*`, `noise_*`, `*_volume`) |
 | `reminders_sent` | recordatorios ya enviados |
 
 Las columnas de repetición de `tasks` y `calendar_kind` de `events` y la tabla `event_exceptions` se agregan por migración en `Database.__init__`, no están en `SCHEMA`.
@@ -79,6 +82,8 @@ BlueZ recibe una conexión RFCOMM autenticada del equipo elegido en Configuraci�
 El protocolo v2 intercambia JSON UTF-8 por líneas. Android envía la posición de lectura, la revisión del catálogo, los cambios locales y las sesiones. Fedora aplica cambios y sesiones en SQLite antes de confirmar el lote. Devuelve sus sesiones y, si varía la revisión SHA-256, una vista consistente de carpetas, tareas y eventos, incluidas las excepciones de recurrencia. El catálogo completo debe caber en un mensaje de 8 MiB.
 
 Los UUID persistentes vinculan registros entre equipos. Fedora conserva los identificadores de los cambios aplicados para que un reenvío no repita una operación. Si un registro ya se eliminó, una edición pendiente no lo vuelve a crear. Las ediciones de eventos se aplican a los campos modificados. El protocolo v1 sigue sirviendo el catálogo y el historial a clientes antiguos.
+
+`task_create` admite además `due_date` (`AAAA-MM-DD`), opcional, desde APK 0.4.0.
 
 ## Variables de entorno (útiles para pruebas)
 

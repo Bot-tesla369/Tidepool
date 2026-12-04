@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (QApplication, QButtonGroup, QFrame, QHBoxLayout, QM
 
 from . import __version__
 from . import theme as T
+from .audio import SoundDirector
 from .bluetooth_sync import BluetoothSync
 from .core import Bus, PomodoroEngine
 from .db import Database
@@ -51,6 +52,8 @@ class MainWindow(QMainWindow):
         self.db = db
         self.bus = Bus()
         self.engine = PomodoroEngine(db, self.bus)
+        self.audio = SoundDirector(db, self.engine, self.bus, self)
+        self.engine.audio = self.audio
         self.bluetooth = BluetoothSync(db, self)
         self.bluetooth.data_received.connect(self._bluetooth_data_received)
         self.really_quit = False
@@ -312,8 +315,11 @@ class MainWindow(QMainWindow):
     def _mini_tick(self):
         e = self.engine
         self.mini_time.setText(e.text())
-        self.mini_mode.setText(e.label().upper() + ("" if e.running else "  ·  PAUSA" if e._started_at else ""))
+        icon = T.phase_style(e.mode != "work")["icon"]
+        phase = "DESCANSO" if e.mode != "work" else "TRABAJO"
+        self.mini_mode.setText(f"{icon} {phase}" + ("" if e.running else "  ·  PAUSA" if e._started_at else ""))
         self.mini_play.setText("❚❚" if e.running else "▶")
+        self._paint_mini(e.mode != "work")
         t = self.db.task(e.task_id) if e.task_id else None
         self.mini_task.setText(t["title"] if t else "")
         self.mini_task.setVisible(bool(t))
@@ -325,6 +331,15 @@ class MainWindow(QMainWindow):
         if self.tray:
             self.tray.setToolTip(title)
             self.tray_toggle.setText("❚❚  Pausar pomodoro" if e.running else "▶  Iniciar pomodoro")
+
+    def _paint_mini(self, resting):
+        if getattr(self, "_mini_resting", None) == resting:
+            return
+        self._mini_resting = resting
+        s = T.phase_style(resting)
+        self.mini.setStyleSheet(f"QFrame#AccentCard {{ background: {s['tint']}; border: 2px solid {s['color']}; }}")
+        self.mini_mode.setStyleSheet(f"color: {s['color']}; font-weight: 800;")
+        self.mini_time.setStyleSheet(f"color: {s['color']};")
 
     def _clock(self):
         now = datetime.now()
@@ -473,6 +488,7 @@ def main():
         QTimer.singleShot(0, win.open_settings)
     rc = app.exec()
     win._save_before_exit()
+    win.audio.close()
     win.bluetooth.close()
     db.conn.close()
     server.close()

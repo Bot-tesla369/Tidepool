@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QBoxLayout, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QProgressBar, QScrollArea,
-                             QVBoxLayout, QWidget, QSizePolicy)
+                             QVBoxLayout, QWidget)
 
 from .. import theme as T
 from ..widgets import BarChart, Card, DonutChart, Dot, StatCard, button, fmt_duration, label
@@ -126,19 +126,6 @@ class DashboardView(QWidget):
         row2.addWidget(self.agenda_card, 2)
         root.addLayout(row2)
         self.chart_row, self.detail_row = row, row2
-        self.special_card = Card("🗓 Calendarios especiales")
-        self.special_card.lay.addWidget(label("🇵🇪 Feriados de Perú · 🎂 Cumpleaños familiares · 🔔 Recordatorios", "Muted", wrap=True))
-        special_actions = QHBoxLayout()
-        special_actions.addWidget(button("Ver calendarios →", "Ghost", lambda: self.bus.navigate.emit("special_calendars", None)))
-        special_actions.addWidget(button("＋ Cumpleaños", None, lambda: self.bus.navigate.emit("special_calendars", "birthday")))
-        special_actions.addWidget(button("＋ Recordatorio", None, lambda: self.bus.navigate.emit("special_calendars", "reminder")))
-        special_actions.addStretch()
-        self.special_card.lay.addLayout(special_actions)
-        self.special_dates = label("", wrap=True)
-        self.special_dates.setTextFormat(Qt.TextFormat.PlainText)
-        self.special_dates.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
-        self.special_card.lay.addWidget(self.special_dates)
-        root.insertWidget(2, self.special_card)
         self._compact = None
         root.addStretch()
         self.refresh()
@@ -301,13 +288,6 @@ class DashboardView(QWidget):
                               + (f"  ·  {o['location']}" if o["location"] else ""), "Dim"))
             hl.addLayout(v, 1)
             self.agenda_list.addWidget(f)
-
-        special = db.calendar_occurrences(today, today + timedelta(days=60), special_only=True)
-        lines = [f"{event['occ_start']:%d/%m} · {event['title']}"
-                 + ("" if event["all_day"] else f" · {fmt_hm(event['occ_start'])}") for event in special[:8]]
-        self.special_dates.setText("\n".join(lines) if lines else
-                                  "Sin fechas especiales visibles en los próximos 60 días. "
-                                  "Añade cumpleaños o recordatorios, o activa sus calendarios.")
 
     def _done(self, tid, v):
         self.db.set_task_done(tid, v)

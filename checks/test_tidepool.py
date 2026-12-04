@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from PyQt6.QtCore import QDate, Qt
 from PyQt6.QtWidgets import QApplication, QScrollArea, QLabel, QDialog
 from tidepool.app import MainWindow
+from tidepool.audio import SLOTS, sound_path
 from tidepool.core import Bus, PomodoroEngine
 from tidepool.db import Database, SCHEMA
 from tidepool.views.calendar import CalendarView, EventDialog
@@ -587,14 +588,8 @@ class TidepoolTests(unittest.TestCase):
         self.assertEqual(self.db.get("calendar_birthdays_visible"), "1")
         # Ocultar un calendario cambia su presentación, sin borrar sus registros.
         self.assertEqual(len(self.db.occurrences(date(2027, 12, 25), date(2027, 12, 25))), 1)
-        with patch("tidepool.views.dashboard.date") as dashboard_date:
-            dashboard_date.today.return_value = date(2026, 11, 29)
-            win.go("dashboard")
-            self.assertIn("🎂 Familiar de ejemplo", dashboard.special_dates.text())
-            win.go("special_calendars")
-            view.birthdays_visible.setChecked(False)
-            win.go("dashboard")
-            self.assertNotIn("Familiar de ejemplo", dashboard.special_dates.text())
+        win.go("dashboard")
+        self.assertFalse(any("Calendarios especiales" in lbl.text() for lbl in dashboard.findChildren(QLabel)))
         cal = win.pages["calendar"]
         holiday = peru_holidays(2026)[0]
         with patch("tidepool.views.calendar.QMessageBox.information") as info, patch.object(EventDialog, "exec") as editor:
@@ -690,8 +685,6 @@ class TidepoolTests(unittest.TestCase):
         cal.special_toggles["reminders"].setChecked(False)
         self.assertFalse(any(o["calendar_kind"] == "reminders" for o in cal.month.occ))
         cal.special_toggles["reminders"].setChecked(True)
-        win.go("dashboard")
-        self.assertIn("Alquiler", win.pages["dashboard"].special_dates.text())
         for mode in ("week", "day", "month"):
             win.go("calendar")
             cal.set_view(mode)
@@ -719,6 +712,56 @@ class TidepoolTests(unittest.TestCase):
         sent = sorted((c.args[0], c.args[1]) for c in notify.call_args_list)
         week = today + timedelta(days=7)
         self.assertEqual(sent, [("🔔 En una semana", f"{week:%d/%m} (en 7 días)"), ("🔔 Hoy", "Todo el día (hoy)")])
+
+    def test_phase_bells_and_background_noise(self):
+        rung = []
+        self.e.bell.connect(rung.append)
+        self.e.set_mode("work")  # ya estaba en trabajo: sin campana
+        self.e.set_mode("short")
+        self.e.set_mode("work")
+        self.e.start()
+        self.advance(self.e.remaining + 1)
+        self.assertEqual(rung, ["rest", "work", "rest"])
+        for slot in SLOTS:
+            catalog, prefix = SLOTS[slot][1], SLOTS[slot][2]
+            for choice in catalog:
+                self.db.set(slot, choice)
+                self.assertEqual(sound_path(self.db, slot).name, f"{prefix}_{choice}.wav")
+            self.db.set(slot, "off")
+            self.assertIsNone(sound_path(self.db, slot))
+            self.db.set(slot, "file")
+            self.db.set(slot + "_file", "/no/existe.mp3")
+            self.assertIsNone(sound_path(self.db, slot))
+
+    def test_noise_follows_timer_and_mode(self):
+        win = MainWindow(self.db)
+        self.windows.append(win)
+        self.db.set("noise_work", "lluvia")
+        self.db.set("noise_rest", "olas")
+        played = []
+        win.audio.noise.play = lambda path, volume, loop: (played.append(path.name),
+                                                            setattr(win.audio.noise, "path", path))
+        win.engine.start()
+        APP.processEvents()
+        win.engine.set_mode("short", autostart=True)
+        APP.processEvents()
+        win.engine.pause()
+        APP.processEvents()
+        self.assertEqual(played, ["noise_lluvia.wav", "noise_olas.wav"])
+        self.assertIsNone(win.audio.noise.path)
+
+    def test_work_and_rest_look_different(self):
+        win = MainWindow(self.db)
+        self.windows.append(win)
+        view = win.pages["pomodoro"]
+        self.assertIn("MODO TRABAJO", view.banner.text())
+        work = view.ring.color.name()
+        win.engine.set_mode("short")
+        self.assertIn("MODO DESCANSO", view.banner.text())
+        self.assertNotEqual(view.ring.color.name(), work)
+        self.assertIn("DESCANSO", win.mini_mode.text())
+        win.show_focus()
+        self.assertIn("DESCANSO", win.focus_overlay.heading.text())
 
     def test_birthday_dialog_accepts_february_29_and_bounds_other_months(self):
         dialog = BirthdayDialog(self.db)

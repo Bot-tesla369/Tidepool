@@ -1,7 +1,9 @@
 """Ajustes locales compartidos por el panel y el diálogo general."""
-from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout,
-                             QSpinBox, QVBoxLayout, QWidget)
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGridLayout,
+                             QHBoxLayout, QSlider, QSpinBox, QVBoxLayout, QWidget)
 
+from ..audio import CUSTOM, OFF, SLOTS
 from ..layout import scrollable
 from ..widgets import button, label
 
@@ -44,7 +46,7 @@ class TimerSettings(QWidget):
         for title, key in (
             ("Auto descanso (Pomodoro)", "pomo_auto_breaks"),
             ("Auto trabajo (Pomodoro)", "pomo_auto_work"),
-            ("Sonido al terminar", "pomo_sound"),
+            ("Campanas al cambiar de fase", "pomo_sound"),
             ("Notificación del escritorio", "pomo_notify"),
             ("Cubrir ventana al iniciar", "focus_on_start"),
         ):
@@ -80,6 +82,76 @@ class TimerSettings(QWidget):
         work = self.db.get_int("flow_work_count") * self.db.get_int("pomo_work")
         rest = self.db.get_int("flow_break_count") * self.db.get_int("pomo_short")
         self.formula.setText(f"Próximo bloque Flow: {work} min de trabajo · {rest} min de descanso")
+
+
+class SoundSettings(QWidget):
+    """Campanas de cambio de fase y ruido de fondo de cada modo."""
+
+    def __init__(self, db, bus, engine):
+        super().__init__()
+        self.db, self.bus, self.engine = db, bus, engine
+        self.combos = {}
+        self.sliders = {}
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(6)
+        for slot, (title, catalog, _) in SLOTS.items():
+            lay.addWidget(label(title, "Muted", wrap=True))
+            row = QHBoxLayout()
+            combo = QComboBox()
+            combo.addItem("Apagado" if slot.startswith("noise") else "Sin sonido", OFF)
+            for key, name in catalog.items():
+                combo.addItem(name, key)
+            combo.addItem("Archivo propio…", CUSTOM)
+            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(14)
+            combo.activated.connect(lambda _, s=slot: self._choose(s))
+            self.combos[slot] = combo
+            row.addWidget(combo, 1)
+            row.addWidget(button("▶", "Chip", lambda _, s=slot: self._preview(s), "Probar / detener"))
+            lay.addLayout(row)
+        form = QFormLayout()
+        for title, key in (("Volumen de campanas", "bell_volume"), ("Volumen del fondo", "noise_volume")):
+            slider = QSlider(Qt.Orientation.Horizontal)
+            slider.setRange(0, 100)
+            slider.valueChanged.connect(lambda value, k=key: self._set(k, value))
+            self.sliders[key] = slider
+            form.addRow(title, slider)
+        lay.addLayout(form)
+        bus.dataChanged.connect(self._sync)
+        self._sync("settings")
+
+    def _set(self, key, value):
+        self.db.set(key, value)
+        self.bus.dataChanged.emit("settings")
+
+    def _choose(self, slot):
+        choice = self.combos[slot].currentData()
+        if choice == CUSTOM:
+            path, _ = QFileDialog.getOpenFileName(self, SLOTS[slot][0], self.db.get(slot + "_file", ""),
+                                                  "Audio (*.wav *.ogg *.oga *.mp3 *.flac *.m4a *.opus)")
+            if not path:
+                self._sync("settings")
+                return
+            self.db.set(slot + "_file", path)
+        self._set(slot, choice)
+
+    def _preview(self, slot):
+        audio = getattr(self.engine, "audio", None)
+        if audio:
+            audio.preview(slot)
+
+    def _sync(self, what):
+        if what != "settings":
+            return
+        for slot, combo in self.combos.items():
+            combo.setCurrentIndex(max(0, combo.findData(self.db.get(slot, OFF))))
+            path = self.db.get(slot + "_file", "")
+            combo.setToolTip(path if combo.currentData() == CUSTOM else "")
+        for key, slider in self.sliders.items():
+            slider.blockSignals(True)
+            slider.setValue(self.db.get_int(key, 70))
+            slider.blockSignals(False)
 
 
 class SettingsDialog(QDialog):
@@ -134,6 +206,8 @@ class SettingsDialog(QDialog):
             sync.refresh()
         body.addWidget(label("Temporizador e intervalos", "H2"))
         body.addWidget(TimerSettings(db, bus, engine))
+        body.addWidget(label("Campanas y ruido de fondo", "H2"))
+        body.addWidget(SoundSettings(db, bus, engine))
         lay.addWidget(scrollable(content), 1)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         buttons.rejected.connect(self.reject)

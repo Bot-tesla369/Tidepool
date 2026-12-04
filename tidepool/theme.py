@@ -18,6 +18,9 @@ ACCENT = "#ff1744"
 ACCENT_HOVER = "#ff4569"
 ACCENT_DARK = "#b2102f"
 ACCENT_GLOW = "#40ff1744"
+REST = "#1de9c0"        # el descanso se distingue del rojo de trabajo
+REST_HOVER = "#64ffda"
+REST_DARK = "#0b6e5c"
 SUCCESS = "#ff5c7a"     # dentro de la paleta roja
 
 PRIORITY_COLORS = {0: "#555555", 1: "#8a8a8a", 2: "#ff6d00", 3: "#ff1744"}
@@ -197,3 +200,12 @@ QFrame#Card, QFrame#ProjectCard, QFrame#Bubble { background: rgba(255,255,255,10
 QTreeWidget, QListWidget, QTreeView, QListView, QTableView { background: transparent; alternate-background-color: rgba(255,255,255,10); }
 QHeaderView, QHeaderView::section, QTableCornerButton::section { background: transparent; }
 """
+
+
+def phase_style(resting: bool) -> dict:
+    """Colores y textos que identifican de un vistazo el modo actual."""
+    if resting:
+        return dict(color=REST, hover=REST_HOVER, dark=REST_DARK, tint="#04211c", on="#00201a",
+                    icon="☕", name="MODO DESCANSO", hint="Suelta la pantalla, respira y recupera energía.")
+    return dict(color=ACCENT, hover=ACCENT_HOVER, dark=ACCENT_DARK, tint="#26030a", on="#ffffff",
+                icon="🔥", name="MODO TRABAJO", hint="Concéntrate en una sola cosa.")

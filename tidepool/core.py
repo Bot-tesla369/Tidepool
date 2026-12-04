@@ -7,8 +7,9 @@ from datetime import datetime
 
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
+from .audio import phase_of
 from .db import Database
-from .widgets import notify, play_sound
+from .widgets import notify
 
 
 class Bus(QObject):
@@ -27,6 +28,7 @@ class PomodoroEngine(QObject):
     tick = pyqtSignal()
     stateChanged = pyqtSignal()
     finished = pyqtSignal(str)
+    bell = pyqtSignal(str)  # "work" o "rest": fase a la que se pasa
 
     def __init__(self, db: Database, bus: Bus):
         super().__init__()
@@ -95,9 +97,12 @@ class PomodoroEngine(QObject):
             return
         self.pause()
         self._record(False)
+        changed = mode != self.mode
         self.mode = mode
         self.total = self.remaining = self.duration_for(mode)
         self.persist()
+        if changed:
+            self.bell.emit(phase_of(mode))
         self.stateChanged.emit()
         self.tick.emit()
         if autostart:
@@ -161,7 +166,10 @@ class PomodoroEngine(QObject):
     def skip(self):
         self.pause()
         self._record(False)
+        before = self.mode
         self._advance(auto=False)
+        if self.mode != before:
+            self.bell.emit(phase_of(self.mode))
 
     def progress(self):
         if self.is_flow:
@@ -199,11 +207,15 @@ class PomodoroEngine(QObject):
         self._record(True)
         if done_mode == "work" and not self.is_flow:
             self.cycle += 1
-        if self.db.get("pomo_sound") == "1":
-            play_sound("alarm" if done_mode == "work" else "complete")
+        self.bell.emit("rest" if done_mode == "work" else "work")
         if self.db.get("pomo_notify") == "1":
-            title = "Meta de trabajo completada" if self.is_flow and done_mode == "work" else "Fase terminada"
-            notify("⏰ " + title, "Bolsa de descanso agotada." if self.is_flow and done_mode != "work" else "Puedes cambiar de fase.")
+            if done_mode == "work":
+                title, body = "☕ Hora de descansar", ("Meta de trabajo completada." if self.is_flow
+                                                      else "Terminaste un bloque de trabajo.")
+            else:
+                title, body = "🔥 Hora de trabajar", ("Bolsa de descanso agotada." if self.is_flow
+                                                     else "Terminó el descanso.")
+            notify(title, body)
         self.finished.emit(done_mode)
         self._advance(auto=True)
 
